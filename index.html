@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
 <title>PCTS &amp; HMIS Monitoring System — BCMHO, Banera (Bhilwara)</title>
 <meta name="description" content="Enterprise HMIS Monitoring & Reporting Platform – Medical & Health Department"/>
 <!-- Tailwind: primary (jsdelivr) + fallback (unpkg play CDN) for offline/blocked networks -->
@@ -42,272 +45,339 @@
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <style>
   :root{
-    --bg:#f1f5f9;--panel:#ffffff;--panel2:#f8fafc;--text:#1e293b;--muted:#64748b;
-    --border:#e2e8f0;--accent:#2563eb;--accent2:#1d4ed8;--good:#16a34a;--warn:#ca8a04;--bad:#dc2626;
-    --shadow:0 1px 3px 0 rgba(0,0,0,0.08), 0 1px 2px -1px rgba(0,0,0,0.08);
+    --bg: #0b1329;
+    --bg-mesh: radial-gradient(at 10% 10%, #1e293b 0px, transparent 50%),
+               radial-gradient(at 90% 0%, #1e1b4b 0px, transparent 50%),
+               radial-gradient(at 50% 50%, #0f172a 0px, transparent 50%),
+               radial-gradient(at 80% 90%, #172554 0px, transparent 50%),
+               radial-gradient(at 0% 100%, #0284c7 0px, transparent 40%),
+               #0b1329;
+    --panel: rgba(255, 255, 255, 0.72);
+    --panel-solid: #ffffff;
+    --panel2: rgba(248, 250, 252, 0.65);
+    --text: #0f172a;
+    --text-dark: #f8fafc;
+    --muted: #64748b;
+    --border: rgba(226, 232, 240, 0.85);
+    --border-glass: rgba(255, 255, 255, 0.45);
+    --accent: #2563eb;
+    --accent-glow: #38bdf8;
+    --accent2: #1d4ed8;
+    --good: #10b981;
+    --warn: #f59e0b;
+    --bad: #ef4444;
+    --shadow-glass: 0 20px 40px -15px rgba(0, 0, 0, 0.07), 0 0 1px 1px rgba(255, 255, 255, 0.8) inset;
+    --shadow-pill: 0 10px 25px -5px rgba(37, 99, 235, 0.4);
+    --sidebar-bg: rgba(15, 23, 42, 0.88);
+    --sidebar-border: rgba(255, 255, 255, 0.12);
   }
-  html,body{background:var(--bg);color:var(--text);font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
-  .panel{background:var(--panel);border:1px solid var(--border);border-radius:8px;box-shadow:var(--shadow)}
-  .kpi{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:16px;box-shadow:var(--shadow);transition:transform .15s, box-shadow .15s}
-  .kpi:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(15,23,42,0.08)}
-  .btn{border:1px solid #cbd5e1;background:#ffffff;border-radius:6px;padding:9px 16px;font-weight:600;font-size:13px;transition:all .15s;color:#334155;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
-  .btn:hover{background:#f8fafc;border-color:#94a3b8;color:#0f172a}
-  .btn-primary{background:#2563eb;color:#ffffff;border:none;font-weight:600}
-  .btn-primary:hover{background:#1d4ed8;color:#ffffff}
-  .btn-outline{background:#ffffff;border:1px solid #cbd5e1;color:#334155;font-weight:600}
-  .btn-outline:hover{background:#f8fafc;border-color:#94a3b8}
-  .tab{padding:8px 14px;border-radius:6px;font-weight:600;font-size:13px;cursor:pointer;color:var(--muted)}
-  .tab.active{background:#2563eb;color:#ffffff}
-  .nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:6px;cursor:pointer;color:var(--muted);font-size:14px;font-weight:600}
-  .nav-item:hover{background:#f1f5f9;color:var(--text)}
-  .nav-item.active{background:#2563eb;color:#ffffff;box-shadow:0 2px 8px rgba(37,99,235,0.3)}
-  .rtable-wrap{overflow:auto;max-height:70vh;border:1px solid #cbd5e1;border-radius:6px;background:var(--panel);position:relative}
-  table.rtable{border-collapse:separate;border-spacing:0;font-size:12.5px;width:max-content;min-width:100%}
-  table.rtable th,table.rtable td{padding:9px 12px;border-bottom:1px solid #e2e8f0;border-right:1px solid #e2e8f0;white-space:nowrap;background:var(--panel)}
-  table.rtable thead th{position:sticky;top:0;background:#f1f5f9;z-index:3;font-weight:700;color:#475569;text-transform:uppercase;font-size:11px;letter-spacing:0.03em;border-bottom:1px solid #cbd5e1;text-align:left;user-select:none}
-  table.rtable tbody tr:nth-child(even) td{background:#fcfdfe}
+  
+  * { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; box-sizing: border-box; }
+  
+  html, body {
+    background: #f1f5f9;
+    color: var(--text);
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+  }
+  
+  /* Liquid Glass Backdrop Containers */
+  .glass-card {
+    background: rgba(255, 255, 255, 0.75);
+    backdrop-filter: blur(20px) saturate(190%);
+    -webkit-backdrop-filter: blur(20px) saturate(190%);
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    box-shadow: 0 10px 30px -5px rgba(15, 23, 42, 0.06), 0 0 0 1px rgba(255, 255, 255, 0.9) inset;
+    border-radius: 20px;
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .glass-card:hover {
+    box-shadow: 0 16px 36px -6px rgba(15, 23, 42, 0.1), 0 0 0 1px rgba(255, 255, 255, 1) inset;
+  }
+
+  .panel {
+    background: rgba(255, 255, 255, 0.82);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(226, 232, 240, 0.9);
+    border-radius: 18px;
+    box-shadow: 0 8px 24px -4px rgba(15, 23, 42, 0.05);
+  }
+
+  /* Metric KPI Cards - Matching screenshot rounded glass pills */
+  .kpi {
+    background: rgba(255, 255, 255, 0.75);
+    backdrop-filter: blur(18px) saturate(180%);
+    -webkit-backdrop-filter: blur(18px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    border-radius: 20px;
+    padding: 16px 18px;
+    box-shadow: 0 8px 24px -4px rgba(15, 23, 42, 0.04), 0 1px 0 rgba(255, 255, 255, 0.9) inset;
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.6), transparent);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .kpi:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 30px -6px rgba(37, 99, 235, 0.12), 0 1px 0 rgba(255, 255, 255, 1) inset;
+  }
+  .kpi:hover::before { opacity: 1; }
+
+  /* Buttons */
+  .btn {
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 8px 16px;
+    font-weight: 600;
+    font-size: 13px;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    color: #334155;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+  }
+  .btn:hover {
+    background: #f8fafc;
+    border-color: #94a3b8;
+    color: #0f172a;
+    transform: translateY(-1px);
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #0284c7 0%, #2563eb 50%, #1d4ed8 100%);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    font-weight: 700;
+    box-shadow: 0 6px 18px -3px rgba(37, 99, 235, 0.45), 0 1px 0 rgba(255, 255, 255, 0.4) inset;
+  }
+  .btn-primary:hover {
+    background: linear-gradient(135deg, #0369a1 0%, #1d4ed8 50%, #1e40af 100%);
+    color: #ffffff;
+    box-shadow: 0 8px 22px -3px rgba(37, 99, 235, 0.6), 0 1px 0 rgba(255, 255, 255, 0.5) inset;
+    transform: translateY(-1.5px);
+  }
+  .btn-outline {
+    background: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(10px);
+    border: 1px solid #cbd5e1;
+    color: #334155;
+    font-weight: 600;
+  }
+  .btn-outline:hover {
+    background: #ffffff;
+    border-color: #2563eb;
+    color: #2563eb;
+  }
+
+  /* SIDEBAR: Translucent Floating Glass Capsule matching Screenshot */
+  .floating-sidebar {
+    position: sticky;
+    top: 16px;
+    height: calc(100vh - 32px);
+    margin: 16px 0 16px 16px;
+    width: 250px;
+    border-radius: 28px;
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.94) 0%, rgba(11, 18, 38, 0.96) 100%);
+    backdrop-filter: blur(28px) saturate(200%);
+    -webkit-backdrop-filter: blur(28px) saturate(200%);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+    display: flex;
+    flex-direction: column;
+    padding: 22px 14px;
+    color: #ffffff;
+    z-index: 40;
+    flex-shrink: 0;
+  }
+
+  /* Nav Items with Electric Blue Gradient Pill when Active */
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 16px;
+    border-radius: 16px;
+    cursor: pointer;
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 13.5px;
+    font-weight: 600;
+    transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    position: relative;
+    user-select: none;
+  }
+  .nav-item:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+    transform: translateX(2px);
+  }
+  .nav-item.active {
+    background: linear-gradient(135deg, #0284c7 0%, #2563eb 60%, #1d4ed8 100%);
+    color: #ffffff;
+    font-weight: 700;
+    box-shadow: 0 8px 20px -3px rgba(37, 99, 235, 0.55), 0 1px 0 rgba(255, 255, 255, 0.4) inset;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+  }
+  .nav-item.active .nav-icon {
+    filter: drop-shadow(0 2px 6px rgba(255, 255, 255, 0.4));
+  }
+
+  /* Floating Bottom Action Capsule matching screenshot */
+  .floating-bottom-bar {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 45;
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(24px) saturate(200%);
+    -webkit-backdrop-filter: blur(24px) saturate(200%);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    box-shadow: 0 16px 36px -6px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(255, 255, 255, 0.8) inset;
+    border-radius: 24px;
+    padding: 7px 14px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    max-width: 90vw;
+  }
+
+  /* Mobile Bottom Navigation Bar */
+  .mobile-bottom-nav {
+    display: none;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 64px;
+    background: rgba(15, 23, 42, 0.94);
+    backdrop-filter: blur(25px);
+    -webkit-backdrop-filter: blur(25px);
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    z-index: 50;
+    justify-content: space-around;
+    align-items: center;
+    padding: 4px 8px env(safe-area-inset-bottom, 8px);
+  }
+  @media (max-width: 768px) {
+    .mobile-bottom-nav { display: flex; }
+    .floating-sidebar { display: none; }
+    .app-shell { padding-bottom: 70px; }
+  }
+  .mobile-nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 10px;
+    font-weight: 600;
+    gap: 3px;
+    padding: 6px 12px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .mobile-nav-item.active {
+    color: #38bdf8;
+    background: rgba(37, 99, 235, 0.2);
+  }
+  .mobile-nav-item.active svg {
+    stroke: #38bdf8;
+  }
+
+  /* Table styling */
+  .rtable-wrap{overflow:auto;max-height:70vh;border:1px solid #cbd5e1;border-radius:14px;background:#ffffff;position:relative;box-shadow:0 4px 16px rgba(15,23,42,0.03)}
+  table.rtable{border-collapse:separate;border-spacing:0;font-size:12px;width:max-content;min-width:100%}
+  table.rtable th,table.rtable td{padding:9px 12px;border-bottom:1px solid #e2e8f0;border-right:1px solid #e2e8f0;white-space:nowrap;background:#ffffff}
+  table.rtable thead th{position:sticky;top:0;background:#f8fafc;z-index:3;font-weight:700;color:#475569;text-transform:uppercase;font-size:11px;letter-spacing:0.04em;border-bottom:1.5px solid #cbd5e1;text-align:left;user-select:none}
+  table.rtable tbody tr:nth-child(even) td{background:#fafcfd}
   table.rtable tbody tr:hover td{background:#f1f5f9}
   table.rtable td.sticky-col,table.rtable th.sticky-col{position:sticky;left:0;z-index:2;background:#ffffff;font-weight:600;min-width:260px;max-width:520px;width:420px;white-space:normal;word-break:break-word;overflow-wrap:break-word;line-height:1.4;vertical-align:top}
   table.rtable td.sticky-col{padding-top:10px;padding-bottom:10px}
-  table.rtable thead th.sticky-col{z-index:5;background:#f1f5f9;white-space:normal;vertical-align:middle}
-  .expand-ind{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:4px;background:rgba(37,99,235,.1);color:#2563eb;font-size:11px;font-weight:700;margin-left:6px;cursor:pointer;flex-shrink:0;vertical-align:middle}
-  .expand-ind:hover{background:#2563eb;color:#ffffff}
+  table.rtable thead th.sticky-col{z-index:5;background:#f8fafc;white-space:normal;vertical-align:middle}
+  .expand-ind{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:6px;background:rgba(37,99,235,.1);color:#2563eb;font-size:11px;font-weight:700;margin-left:6px;cursor:pointer;flex-shrink:0;vertical-align:middle;transition:all 0.15s}
+  .expand-ind:hover{background:#2563eb;color:#ffffff;transform:scale(1.1)}
   table.rtable tfoot td{position:sticky;bottom:0;background:#f1f5f9;color:#1e293b;font-weight:700;z-index:2;border-top:2px solid #1e293b}
   table.rtable tfoot td.sticky-col{z-index:4;background:#f1f5f9}
-  table.rtable td.num,table.rtable th.num{text-align:right;font-variant-numeric:tabular-nums}
+  table.rtable td.num,table.rtable th.num{text-align:right;font-variant-numeric:tabular-nums;font-family:"JetBrains Mono",monospace}
   .grand{background:#f8fafc !important;font-weight:700;color:#1e293b}
   .resizer{position:absolute;right:0;top:0;width:5px;height:100%;cursor:col-resize;user-select:none}
   th{position:relative}
-  .choices__inner{min-height:38px;background:#fff;border-radius:6px;border:1px solid #cbd5e1;font-size:13px;display:flex;flex-wrap:wrap;align-items:center;padding:3px 6px !important;gap:4px}
+
+  /* Select & Input styling */
+  select.native, input.native {
+    background: #ffffff;
+    color: #0f172a;
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 8px 12px;
+    font-size: 13px;
+    height: 38px;
+    transition: all .2s;
+    outline: none;
+  }
+  select.native:hover, input.native:hover { border-color: #2563eb; }
+  select.native:focus, input.native:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18); }
+
+  /* Choices JS */
+  .choices__inner{min-height:38px;background:#fff;border-radius:12px;border:1px solid #cbd5e1;font-size:13px;display:flex;flex-wrap:wrap;align-items:center;padding:3px 8px !important;gap:4px}
   .choices[data-type*="select-one"] .choices__input{background:#fff}
   .choices__list--dropdown .choices__item,.choices__list[aria-expanded] .choices__item{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;line-height:1.4;font-size:12px;padding:8px 10px !important}
-  .choices__list--multiple .choices__item{white-space:nowrap!important;word-break:normal!important;overflow:hidden!important;text-overflow:ellipsis!important;max-width:280px!important;display:inline-flex!important;align-items:center!important;gap:4px!important;padding:3px 8px!important;border-radius:4px!important;background-color:#dbeafe!important;color:#1e40af!important;border:1px solid #bfdbfe!important;font-size:12px!important;font-weight:600!important;margin:2px 3px 2px 0!important;line-height:1.3!important}
-  .choices__list--multiple .choices__item button{margin-left:4px!important;border-left:1px solid #93c5fd!important;padding-left:4px!important;opacity:0.75}
-  .choices__list--multiple .choices__item button:hover{opacity:1}
-  .choices__list--single .choices__item{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;font-weight:500}
-  .choices__list--dropdown{width:max(100%,380px);max-width:550px}
-  .badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700;background:#dbeafe;color:#1e40af}
-  .dropzone{border:2px dashed #cbd5e1;border-radius:8px;padding:32px;text-align:center;cursor:pointer;transition:all .2s;background:#f8fafc}
+  .choices__list--multiple .choices__item{white-space:nowrap!important;word-break:normal!important;overflow:hidden!important;text-overflow:ellipsis!important;max-width:280px!important;display:inline-flex!important;align-items:center!important;gap:4px!important;padding:4px 9px!important;border-radius:8px!important;background-color:#eff6ff!important;color:#1d4ed8!important;border:1px solid #bfdbfe!important;font-size:12px!important;font-weight:600!important;margin:2px 3px 2px 0!important;line-height:1.3!important}
+  .choices__list--dropdown{width:max(100%,380px);max-width:550px;border-radius:14px!important;box-shadow:0 12px 30px rgba(0,0,0,0.12)!important}
+
+  /* Badges & Tags */
+  .badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:8px;font-size:11px;font-weight:700;background:#dbeafe;color:#1e40af;border:1px solid #bfdbfe}
+  .code-tag{display:inline-block;background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;padding:2px 7px;border-radius:6px;font-size:11px;font-weight:700;font-family:"JetBrains Mono",monospace;margin-right:6px}
+  .dropzone{border:2px dashed #94a3b8;border-radius:16px;padding:36px;text-align:center;cursor:pointer;transition:all .2s;background:rgba(248,250,252,0.8)}
   .dropzone:hover,.dropzone.drag{border-color:#2563eb;background:#eff6ff}
-  .search-list{max-height:360px;overflow:auto}
-  .search-item{padding:8px 12px;border-radius:6px;cursor:pointer;font-size:13px}
-  .search-item:hover,.search-item.active{background:#f1f5f9}
-  .code-tag{display:inline-block;background:#2563eb;color:#fff;padding:1px 6px;border-radius:4px;font-size:10.5px;font-weight:700;margin-right:6px}
+  
   .spinner{border:3px solid #e2e8f0;border-top-color:#2563eb;border-radius:50%;width:22px;height:22px;animation:sp 0.8s linear infinite;display:inline-block;vertical-align:middle}
   @keyframes sp{to{transform:rotate(360deg)}}
   .fade-in{animation:fi .3s ease-out}
   @keyframes fi{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  
   .pager{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
-  .pager button{border:1px solid #cbd5e1;background:#fff;padding:5px 11px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer}
-  .pager button.active{background:#2563eb;color:#fff;border-color:#2563eb}
+  .pager button{border:1px solid #cbd5e1;background:#fff;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s}
+  .pager button:hover{background:#f1f5f9;border-color:#94a3b8}
+  .pager button.active{background:#2563eb;color:#fff;border-color:#2563eb;box-shadow:0 2px 6px rgba(37,99,235,0.3)}
 
-  /* THEMES */
-  body[data-theme="pro"]{background:#f1f5f9;--panel:#ffffff;--panel2:#f8fafc;--text:#1e293b;--muted:#64748b;--border:#e2e8f0;--accent:#2563eb;--accent2:#1d4ed8}
-  body[data-theme="glass"]{background:linear-gradient(135deg,#e0e7ff 0%,#fce7f3 50%,#dbeafe 100%);--panel:rgba(255,255,255,.7);--panel2:rgba(255,255,255,.55);--border:rgba(255,255,255,.6);--shadow:0 8px 32px rgba(31,38,135,.15)}
-  body[data-theme="glass"] .panel,body[data-theme="glass"] .kpi{backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px)}
-  body[data-theme="bento"]{background:#f1efe7;--panel:#fffdf6;--panel2:#fff8e6;--border:#e8e0cf;--accent:#e0642c;--accent2:#f4a63b}
-  body[data-theme="bento"] .kpi{border-radius:20px}
-  body[data-theme="cyber"]{background:#0a0e27;--panel:#111834;--panel2:#0d1330;--text:#e2e8f0;--muted:#94a3b8;--border:#1e293b;--accent:#22d3ee;--accent2:#a855f7;--shadow:0 0 40px rgba(34,211,238,.15)}
-  body[data-theme="cyber"] table.rtable thead th{background:linear-gradient(180deg,#1e293b,#0f172a);color:#22d3ee}
-  body[data-theme="cyber"] table.rtable th,body[data-theme="cyber"] table.rtable td{background:#111834;color:#e2e8f0;border-color:#1e293b}
-  body[data-theme="cyber"] table.rtable tfoot td{background:#1e293b;color:#22d3ee}
-  body[data-theme="cyber"] table.rtable td.sticky-col{background:#0d1330;color:#a855f7}
-  body[data-theme="cyber"] .grand{background:#3f2a1a !important}
-  body[data-theme="cyber"] .btn{background:#111834;color:#e2e8f0;border-color:#1e293b}
-  body[data-theme="cyber"] .choices__inner{background:#111834;color:#e2e8f0;border-color:#1e293b}
-  body[data-theme="minimal"]{background:#fafafa;--panel:#fff;--border:#eee;--accent:#111;--accent2:#333;--shadow:none}
-  body[data-theme="minimal"] .panel,body[data-theme="minimal"] .kpi{box-shadow:none;border:1px solid #eee}
-  body[data-theme="ai"]{background:radial-gradient(1200px 800px at 10% 0%,#1e1b4b 0%,#0f172a 60%,#020617 100%);--panel:rgba(17,24,39,.7);--panel2:rgba(30,41,59,.55);--text:#f1f5f9;--muted:#94a3b8;--border:rgba(148,163,184,.15);--accent:#8b5cf6;--accent2:#ec4899}
-  body[data-theme="ai"] .panel,body[data-theme="ai"] .kpi{backdrop-filter:blur(16px)}
-  body[data-theme="ai"] table.rtable th,body[data-theme="ai"] table.rtable td{background:rgba(17,24,39,.6);color:#f1f5f9;border-color:rgba(148,163,184,.15)}
-  body[data-theme="ai"] table.rtable thead th{background:linear-gradient(180deg,#312e81,#1e1b4b);color:#ec4899}
-  body[data-theme="ai"] table.rtable tfoot td{background:#312e81;color:#f1f5f9}
-  body[data-theme="ai"] table.rtable td.sticky-col{background:rgba(30,27,75,.9);color:#c4b5fd}
-  body[data-theme="ai"] .grand{background:#4c1d95 !important;color:#f1f5f9}
-  body[data-theme="ai"] .btn{background:rgba(30,41,59,.6);color:#f1f5f9;border-color:rgba(148,163,184,.2)}
-  body[data-theme="ai"] .choices__inner{background:rgba(30,41,59,.6);color:#f1f5f9;border-color:rgba(148,163,184,.2)}
-
-  /* layout fixes */
-  select.native, input.native{
-    background:var(--panel);color:var(--text);border:1px solid var(--border);
-    border-radius:10px;padding:8px 12px;font-size:13px;height:38px;transition:all .15s;
-  }
-  select.native:hover,input.native:hover{border-color:var(--accent)}
-  select.native:focus,input.native:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(11,94,215,.15)}
   .chart-wrap{position:relative;width:100%;height:260px}
   .chart-wrap.sm{height:220px}
   .chart-wrap.lg{height:300px}
   .filter-cell{display:flex;flex-direction:column;gap:4px;min-width:0}
-  .filter-cell label{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
-  #reportTabs{overflow-x:auto;flex-wrap:nowrap!important;scrollbar-width:thin}
-  #reportTabs::-webkit-scrollbar{height:6px}
-  #reportTabs .tab{white-space:nowrap;flex-shrink:0;border:1px solid transparent}
-  #reportTabs .tab:not(.active):hover{background:rgba(11,94,215,.08);color:var(--text)}
-  table.rtable td.sticky-col{box-shadow:2px 0 6px -4px rgba(0,0,0,.15)}
-  .kpi .kpi-icon{font-size:20px;opacity:.85}
-  .topbar-search{width:min(320px,42vw)}
-  @media (max-width:768px){
-    .topbar-search{width:100%;order:3;flex:1 1 100%}
-    header.topbar{flex-wrap:wrap}
-  }
-  .drawer-overlay{position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:40;display:none}
-  .drawer-overlay.open{display:block}
-  @media (max-width:767px){
-    aside.sidebar.open{position:fixed;top:0;left:0;bottom:0;z-index:50;display:block;width:260px;overflow-y:auto}
-  }
-  .choices__list--dropdown,.choices__list[aria-expanded]{z-index:40!important}
-  body[data-theme="cyber"] .choices__list--dropdown,body[data-theme="ai"] .choices__list--dropdown{background:var(--panel);color:var(--text);border-color:var(--border)}
-  body[data-theme="cyber"] .choices__item--selectable.is-highlighted,body[data-theme="ai"] .choices__item--selectable.is-highlighted{background:rgba(139,92,246,.25)}
-  
-  #heatmap table{width:100%;border-collapse:separate;border-spacing:2px}
-  #heatmap th,#heatmap td{border-radius:4px;padding:4px 6px}
-  #heatmap th{background:var(--panel2);color:var(--muted);font-weight:600;font-size:11px;text-align:center}
-  #heatmap td:first-child{background:var(--panel2)!important;color:var(--text)!important;font-weight:600;text-align:left!important}
-  #treemap{grid-template-columns:repeat(6,1fr);grid-auto-rows:64px;gap:4px}
-  .report-controls{gap:8px}
+  .filter-cell label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 
-  /* --- PRINT-FRIENDLY CSS FIXES --- */
-  #printHeader{display:none}
-  @media print{
-    @page {
-      size: A4 landscape;
-      margin: 8mm;
-    }
-    html, body {
-      background: #ffffff !important;
-      color: #000000 !important;
-      font-size: 11px !important;
-    }
-    aside, header, #reportTabs, .pager, .dropzone, #filters, .report-controls, #searchPanel, #indModalOverlay, .expand-ind, .resizer, .btn, .choices, #dashEmpty {
-      display: none !important;
-    }
-    .app-shell {
-      display: block !important;
-    }
-    main {
-      padding: 0 !important;
-      margin: 0 !important;
-    }
-    section {
-      padding: 0 !important;
-    }
-    .panel {
-      box-shadow: none !important;
-      border: none !important;
-      background: transparent !important;
-      padding: 0 !important;
-    }
-    #printHeader {
-      display: block !important;
-      margin-bottom: 12px;
-      padding: 10px 14px;
-      border: 1.5px solid #0f172a;
-      border-radius: 8px;
-      background: #f8fafc !important;
-      color: #000000 !important;
-      -webkit-print-color-adjust: exact;
-      print-color-adjust: exact;
-    }
-    .rtable-wrap {
-      max-height: none !important;
-      overflow: visible !important;
-      border: none !important;
-      box-shadow: none !important;
-      position: static !important;
-      background: transparent !important;
-    }
-    table.rtable {
-      width: 100% !important;
-      font-size: 9.5px !important;
-      border-collapse: collapse !important;
-    }
-    table.rtable th, table.rtable td {
-      position: static !important;
-      box-shadow: none !important;
-      background: #ffffff !important;
-      color: #000000 !important;
-      border: 1px solid #475569 !important;
-      padding: 5px 7px !important;
-      white-space: normal !important;
-      word-break: break-word !important;
-    }
-    table.rtable td.num, table.rtable th.num {
-      text-align: center !important;
-    }
-    table.rtable .grand {
-      text-align: center !important;
-    }
-    table.rtable thead th {
-      background-color: #e2e8f0 !important;
-      font-weight: 700 !important;
-      text-align: left !important;
-      -webkit-print-color-adjust: exact;
-      print-color-adjust: exact;
-    }
-    table.rtable thead {
-      display: table-header-group !important;
-    }
-    table.rtable tr {
-      page-break-inside: avoid !important;
-    }
-    table.rtable tfoot {
-      display: table-footer-group !important;
-      font-weight: 700 !important;
-    }
-    table.rtable tfoot td {
-      background-color: #cbd5e1 !important;
-      -webkit-print-color-adjust: exact;
-      print-color-adjust: exact;
-    }
-    table.rtable tr.subtotal-sector td {
-      background-color: #f1f5f9 !important;
-      font-weight: 700 !important;
-      color: #000000 !important;
-    }
-    table.rtable tr.subtotal-block td {
-      background-color: #e2e8f0 !important;
-      font-weight: 800 !important;
-      color: #000000 !important;
-    }
-  }
+  /* Themes */
+  body[data-theme="pro"]{background:#f1f5f9;--panel:#ffffff;--panel2:#f8fafc;--text:#1e293b;--muted:#64748b;--border:#e2e8f0;--accent:#2563eb;--accent2:#1d4ed8}
+  body[data-theme="glass"]{background:linear-gradient(135deg,#e0e7ff 0%,#fce7f3 50%,#dbeafe 100%);--panel:rgba(255,255,255,.75);--panel2:rgba(255,255,255,.6);--border:rgba(255,255,255,.7);--shadow:0 8px 32px rgba(31,38,135,.15)}
+  body[data-theme="bento"]{background:#f4f1ea;--panel:#fffdfa;--panel2:#fbf8f0;--border:#e8dfd0;--accent:#ea580c;--accent2:#f59e0b}
+  body[data-theme="cyber"]{background:#090d16;--panel:#111827;--panel2:#0f172a;--text:#f8fafc;--muted:#94a3b8;--border:#1e293b;--accent:#38bdf8;--accent2:#a855f7}
+  body[data-theme="minimal"]{background:#fafafa;--panel:#fff;--border:#eee;--accent:#111;--accent2:#333}
+  body[data-theme="ai"]{background:radial-gradient(1200px 800px at 10% 0%,#1e1b4b 0%,#0f172a 60%,#020617 100%);--panel:rgba(17,24,39,.75);--panel2:rgba(30,41,59,.6);--text:#f1f5f9;--muted:#94a3b8;--border:rgba(148,163,184,.2);--accent:#8b5cf6;--accent2:#ec4899}
 
-  tr.subtotal-sector td {
-    background-color: #f0f7ff !important;
-    font-weight: 700 !important;
-    color: #1e40af !important;
-    border-top: 1px solid #bfdbfe !important;
-    border-bottom: 1px solid #bfdbfe !important;
+  /* Mobile responsiveness */
+  @media (max-width: 768px) {
+    .app-shell { flex-direction: column; }
+    main { padding: 8px 8px 80px 8px !important; }
+    header.topbar { padding: 12px 14px; border-radius: 16px; margin-bottom: 12px; }
+    .kpi { padding: 12px 14px; }
+    .kpi .text-2xl { font-size: 1.25rem !important; }
+    .filter-cell { min-width: 100% !important; }
+    .rtable-wrap { max-height: 60vh; }
   }
-  tr.subtotal-block td {
-    background-color: #e0e7ff !important;
-    font-weight: 800 !important;
-    color: #312e81 !important;
-    border-top: 2px solid #a5b4fc !important;
-    border-bottom: 2px solid #a5b4fc !important;
-  }
-  body[data-theme="cyber"] tr.subtotal-sector td {
-    background-color: #162447 !important;
-    color: #38bdf8 !important;
-    border-color: #1e3a8a !important;
-  }
-  body[data-theme="cyber"] tr.subtotal-block td {
-    background-color: #1f1d36 !important;
-    color: #c084fc !important;
-    border-color: #4c1d95 !important;
-  }
-  body[data-theme="ai"] tr.subtotal-sector td {
-    background-color: rgba(30, 58, 138, 0.4) !important;
-    color: #93c5fd !important;
-    border-color: rgba(59, 130, 246, 0.3) !important;
-  }
-  body[data-theme="ai"] tr.subtotal-block td {
-    background-color: rgba(88, 28, 135, 0.4) !important;
-    color: #f472b6 !important;
-    border-color: rgba(168, 85, 247, 0.4) !important;
-  }
-
-  /* Auth gate: hide app shell until authenticated */
-  html:not(.authed) .app-shell{ display:none !important; }
 </style>
 </head>
 <body data-theme="pro">
@@ -321,31 +391,55 @@
 <div id="drawerOverlay" class="drawer-overlay" onclick="toggleSidebar(false)"></div>
 <div class="app-shell flex min-h-screen">
   <!-- SIDEBAR -->
-  <aside class="sidebar w-64 shrink-0 p-4 border-r border-[var(--border)] hidden md:block" style="background:var(--panel2)">
+  <aside class="floating-sidebar hidden md:flex">
+    <!-- BRAND / LOGO HEADER -->
     <div class="flex items-center gap-3 mb-6 px-2">
-      <div class="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold" style="background:linear-gradient(135deg,var(--accent),var(--accent2))">H</div>
+      <div class="w-10 h-10 rounded-2xl flex items-center justify-center text-white font-black text-lg shadow-md" style="background:linear-gradient(135deg, #0284c7 0%, #2563eb 100%);box-shadow:0 6px 16px -2px rgba(2,132,199,0.5)">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+      </div>
       <div>
-        <div class="font-bold text-sm leading-tight">PCTS &amp; HMIS</div>
-        <div class="text-[11px] text-[color:var(--muted)]">Monitoring System</div>
+        <div class="font-extrabold text-[15px] tracking-tight leading-tight text-white flex items-center gap-1.5">
+          PCTS &amp; HMIS
+        </div>
+        <div class="text-[10.5px] font-medium text-slate-400">Monitoring System</div>
       </div>
     </div>
-    <nav id="nav" class="space-y-1">
-      <div class="nav-item active" data-view="dashboard">📊 Dashboard</div>
-      <div class="nav-item" data-view="upload">📁 Upload Data</div>
-      <div class="nav-item" data-view="reports">📑 Reports</div>
-      <div class="nav-item" data-view="indicators">🔎 Indicators</div>
-      <div class="nav-item" data-view="about">ℹ️ About</div>
+
+    <!-- NAVIGATION PILLS -->
+    <nav id="nav" class="space-y-1.5 flex-1">
+      <div class="nav-item active" data-view="dashboard">
+        <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+        <span>Dashboard</span>
+      </div>
+      <div class="nav-item" data-view="reports">
+        <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        <span>Reports</span>
+      </div>
+      <div class="nav-item" data-view="indicators">
+        <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <span>Indicators</span>
+      </div>
+      <div class="nav-item" data-view="upload">
+        <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <span>Upload Data</span>
+      </div>
+      <div class="nav-item" data-view="about">
+        <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        <span>About</span>
+      </div>
     </nav>
-    <div class="mt-6 p-3 rounded-xl border border-[var(--border)]" style="background:var(--panel)">
-      <div class="text-[11px] text-[color:var(--muted)] mb-1">Developed By</div>
-      <div class="text-sm font-semibold">RS Solanki, IA</div>
-      <div class="text-[11px] text-[color:var(--muted)] mt-1">Medical &amp; Health Department<br/>BCMHO, Banera</div>
-      <div class="mt-3 pt-2.5 border-t border-[var(--border)] flex items-center justify-between">
-        <div class="text-[11px] font-bold text-[color:var(--text)] flex items-center gap-1.5">
-          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+
+    <!-- DEVELOPER INFO & LOGOUT CARD (Frosted Glass Inside Dark Sidebar) -->
+    <div class="mt-auto p-3.5 rounded-2xl border border-white/10" style="background:rgba(255,255,255,0.05);backdrop-filter:blur(10px)">
+      <div class="text-[10px] uppercase tracking-wider font-bold text-sky-400 mb-0.5">Developed By</div>
+      <div class="text-[13px] font-bold text-white">RS Solanki, IA</div>
+      <div class="text-[10.5px] text-slate-400 mt-0.5">BCMHO, Banera (Bhilwara)</div>
+      <div class="mt-3 pt-2.5 border-t border-white/10 flex items-center justify-between">
+        <div class="text-[11px] font-bold text-emerald-400 flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399] animate-pulse"></span>
           <span id="userRoleBadge">Logged In</span>
         </div>
-        <button onclick="logout()" class="text-xs font-bold text-red-600 hover:text-red-700 flex items-center gap-1 hover:underline cursor-pointer">
+        <button onclick="logout()" class="text-xs font-bold text-red-400 hover:text-red-300 flex items-center gap-1 hover:underline cursor-pointer transition-colors">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
           Logout
         </button>
@@ -356,25 +450,30 @@
   <!-- MAIN -->
   <main class="flex-1 min-w-0">
     <!-- TOP BAR -->
-    <header class="topbar sticky top-0 z-30 flex items-center gap-3 px-4 py-3 border-b border-[var(--border)]" style="background:var(--panel)">
+    <header class="topbar sticky top-3 z-30 mx-3 md:mx-6 my-3 px-4 md:px-5 py-3 rounded-2xl flex items-center gap-3 glass-card" style="border: 1px solid rgba(255, 255, 255, 0.85)">
       <div class="md:hidden">
-        <button class="btn" onclick="toggleSidebar()">☰</button>
+        <button class="btn p-2 rounded-xl" onclick="toggleSidebar()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
       </div>
-      <h1 id="viewTitle" class="text-lg font-bold">Executive Dashboard</h1>
+      <div>
+        <h1 id="viewTitle" class="text-base md:text-lg font-extrabold text-slate-900 tracking-tight">Executive Dashboard</h1>
+        <div class="text-[10.5px] font-medium text-slate-500 hidden sm:block">Office of BCMHO, Banera (Bhilwara) · Government of Rajasthan</div>
+      </div>
       <div class="ml-auto flex items-center gap-2">
         <div class="relative">
-          <input id="globalSearch" placeholder="Search indicator (e.g. ANC, M1, Delivery)…" class="native topbar-search" autocomplete="off"/>
-          <div id="searchPanel" class="hidden absolute right-0 mt-1 panel p-2 search-list z-40" style="width:min(460px,90vw)"></div>
+          <input id="globalSearch" placeholder="Search indicators…" class="native topbar-search text-xs rounded-xl" autocomplete="off"/>
+          <div id="searchPanel" class="hidden absolute right-0 mt-1 panel p-2 search-list z-40 rounded-xl" style="width:min(460px,90vw)"></div>
         </div>
-        <select id="themeSel" class="native" style="min-width:170px">
-          <option value="pro" selected>Professional Polish</option>
-          <option value="ai">AI Workspace</option>
-          <option value="glass">Apple Liquid Glass</option>
-          <option value="bento">Bento Dashboard</option>
+        <select id="themeSel" class="native text-xs rounded-xl hidden sm:block" style="min-width:160px">
+          <option value="pro" selected>Apple Liquid Glass</option>
+          <option value="glass">Glass Bloom</option>
+          <option value="bento">Warm Bento</option>
           <option value="cyber">Cyber Dark</option>
-          <option value="minimal">Minimal Enterprise</option>
+          <option value="minimal">Minimal White</option>
+          <option value="ai">AI Deep Navy</option>
         </select>
-        <button onclick="logout()" class="btn px-3 py-1.5 text-xs font-bold text-red-600 hover:text-white hover:bg-red-600 border border-red-200 hover:border-red-600 transition-colors rounded-lg flex items-center gap-1.5 cursor-pointer" title="Log out of system">
+        <button onclick="logout()" class="btn px-3 py-1.5 text-xs font-bold text-red-600 hover:text-white hover:bg-red-600 border border-red-200 hover:border-red-600 transition-all rounded-xl flex items-center gap-1.5 cursor-pointer shadow-xs" title="Log out of system">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
           <span class="hidden sm:inline">Logout</span>
         </button>
@@ -434,6 +533,25 @@
       <!-- UPLOAD VIEW -->
       <div id="view-upload" class="view hidden fade-in">
         <div class="panel p-6 max-w-3xl mx-auto">
+          <!-- GOOGLE APPS SCRIPT ZIP PACKAGE CARD -->
+          <div class="panel p-4 mb-5 border-2 border-blue-200" style="background:#eff6ff">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+                  📦
+                </div>
+                <div>
+                  <div class="font-bold text-sm text-slate-800">Google Apps Script Web App + Sheet Source Code</div>
+                  <div class="text-xs text-slate-600">100% Working Code.gs, index.html, Sample HMIS Sheet Data &amp; Hindi Setup Guide</div>
+                </div>
+              </div>
+              <button onclick="downloadGASZip()" class="btn btn-primary text-xs py-2 px-3 shadow-sm inline-flex items-center gap-2 cursor-pointer">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Download GAS Project (.zip)
+              </button>
+            </div>
+          </div>
+
           <h2 class="text-lg font-bold mb-1">Load HMIS Data</h2>
           <p class="text-sm text-[color:var(--muted)] mb-4">Load directly from your Google Sheet (recommended) or upload an Excel file. Multi-row / merged headers are auto-detected.</p>
 
@@ -531,11 +649,51 @@
           <div class="mt-4 p-3 rounded-lg border border-[var(--border)] text-xs text-[color:var(--muted)]" style="background:var(--panel2)">
             The tool automatically parses any HMIS export, remaps indicators, and produces District / Block / Sector / Facility / Indicator compile reports with dynamic filters, print-friendly formatting, and detailed PDF exports. All processing runs locally in the browser.
           </div>
+
+          <!-- GAS ZIP DOWNLOAD IN ABOUT -->
+          <div class="mt-4 p-4 rounded-xl border border-blue-200 bg-blue-50/60 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="font-bold text-sm text-slate-800 flex items-center gap-2">
+                <span>📦</span> Google Web App &amp; Google Sheet Source Code
+              </div>
+              <div class="text-xs text-slate-600 mt-0.5">
+                Complete package containing Code.gs, index.html, Sample HMIS Sheet and Step-by-Step Hindi Setup Guide.
+              </div>
+            </div>
+            <button onclick="downloadGASZip()" class="btn btn-primary text-xs py-2 px-3 shadow-sm inline-flex items-center gap-2 cursor-pointer">
+              📥 Download ZIP
+            </button>
+          </div>
         </div>
       </div>
 
     </section>
   </main>
+</div>
+
+<!-- FLOATING BOTTOM ACTION CAPSULE (LIQUID GLASS PILL) -->
+<div class="floating-bottom-bar hidden sm:flex items-center">
+  <div class="flex items-center gap-2 pl-1 pr-2 text-slate-700 text-xs font-bold border-r border-slate-200">
+    <div class="w-7 h-7 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 shadow-sm">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.2 19.1 19.1"/></svg>
+    </div>
+    <span class="tracking-tight text-slate-800">Quick Bar</span>
+  </div>
+
+  <div class="flex items-center gap-2">
+    <button onclick="setView('reports')" class="btn text-xs py-1.5 px-3 bg-white/80 hover:bg-white text-slate-700 rounded-full font-bold shadow-sm inline-flex items-center gap-1.5 cursor-pointer">
+      <span>📑</span> Reports
+    </button>
+    <button onclick="Exporter.pdf()" class="btn text-xs py-1.5 px-3 bg-white/80 hover:bg-white text-slate-700 rounded-full font-bold shadow-sm inline-flex items-center gap-1.5 cursor-pointer" title="Export current report to PDF">
+      <span>⬇</span> PDF
+    </button>
+    <button onclick="Exporter.excel()" class="btn text-xs py-1.5 px-3 bg-white/80 hover:bg-white text-slate-700 rounded-full font-bold shadow-sm inline-flex items-center gap-1.5 cursor-pointer" title="Export current report to Excel">
+      <span>📊</span> Excel
+    </button>
+    <button onclick="downloadGASZip()" class="btn text-xs py-1.5 px-3.5 bg-gradient-to-r from-sky-500 via-blue-600 to-indigo-600 hover:from-sky-600 hover:to-indigo-700 text-white rounded-full font-extrabold shadow-md inline-flex items-center gap-1.5 cursor-pointer transition-all hover:scale-105">
+      <span>📦</span> GAS Zip
+    </button>
+  </div>
 </div>
 
 <!-- Full Indicator Name Modal -->
@@ -1358,13 +1516,30 @@ const Dashboard = {
     document.getElementById('dashMain').classList.remove('hidden');
     const recs=FilterEngine.apply();
     const uniq=(k)=>new Set(recs.map(r=>r[k]).filter(Boolean)).size;
-    const kpis=[
-      ['Districts',uniq('district'),'📍'],['Blocks',uniq('block'),'🏛'],['Sectors',uniq('sector'),'🗂'],
-      ['Facilities / SCs',uniq('facility'),'🏥'],['Indicators',Store.data.indicators.length,'📈'],['Records',recs.length,'🧾']
+    const kpiMeta = [
+      { label: "Districts", val: uniq("district"), icon: "📍", gradient: "from-blue-500 to-indigo-600", lightBg: "bg-blue-50 text-blue-600 border-blue-200" },
+      { label: "Blocks", val: uniq("block"), icon: "🏛️", gradient: "from-sky-500 to-blue-600", lightBg: "bg-sky-50 text-sky-600 border-sky-200" },
+      { label: "Sectors", val: uniq("sector"), icon: "🗂️", gradient: "from-emerald-500 to-teal-600", lightBg: "bg-emerald-50 text-emerald-600 border-emerald-200" },
+      { label: "Facilities / SCs", val: uniq("facility"), icon: "🏥", gradient: "from-violet-500 to-purple-600", lightBg: "bg-violet-50 text-violet-600 border-violet-200" },
+      { label: "Indicators", val: Store.data.indicators.length, icon: "📈", gradient: "from-amber-500 to-orange-600", lightBg: "bg-amber-50 text-amber-600 border-amber-200" },
+      { label: "Total Records", val: recs.length, icon: "🧾", gradient: "from-cyan-500 to-blue-600", lightBg: "bg-cyan-50 text-cyan-600 border-cyan-200" }
     ];
-    document.getElementById('kpis').innerHTML=kpis.map(([l,v,i])=>
-      `<div class="kpi"><div class="flex items-center justify-between mb-2"><div class="text-[10px] text-[color:var(--muted)] uppercase tracking-wider font-semibold">${l}</div><div class="kpi-icon">${i}</div></div><div class="text-2xl font-bold">${Util.fmt(v)}</div></div>`
-    ).join('');
+    document.getElementById("kpis").innerHTML = kpiMeta.map(k => `
+      <div class="kpi group cursor-default">
+        <div class="flex items-center justify-between mb-2.5">
+          <span class="text-[11px] text-slate-500 uppercase tracking-wider font-bold">${k.label}</span>
+          <div class="w-8 h-8 rounded-xl flex items-center justify-center text-sm border ${k.lightBg} shadow-xs group-hover:scale-110 transition-transform">
+            ${k.icon}
+          </div>
+        </div>
+        <div class="flex items-baseline justify-between">
+          <div class="text-2xl font-extrabold text-slate-900 tracking-tight font-['Plus_Jakarta_Sans']">${Util.fmt(k.val)}</div>
+          <span class="text-[10px] font-bold text-emerald-600 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-md flex items-center gap-0.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Live
+          </span>
+        </div>
+      </div>
+    `).join("");
 
     const inds = Store.data.indicators;
     const trendSel=document.getElementById('trendIndicator');
@@ -2098,6 +2273,26 @@ const Exporter = {
   }
 };
 
+// ---------------------- GAS Zip Downloader -------------------------
+async function downloadGASZip(){
+  try {
+    const res = await fetch('/google_apps_script_hmis_project.zip');
+    if(res.ok){
+      const blob = await res.blob();
+      Util.download(blob, 'google_apps_script_hmis_project.zip');
+      return;
+    }
+  } catch(e) {
+    console.warn('Direct zip fetch failed, falling back to direct link:', e);
+  }
+  const a = document.createElement('a');
+  a.href = '/google_apps_script_hmis_project.zip';
+  a.download = 'google_apps_script_hmis_project.zip';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+
 // ---------------------- Search Engine (Global) ---------------------
 const SearchEngine = {
   init(){
@@ -2220,6 +2415,7 @@ function setView(v){
   document.querySelectorAll('.view').forEach(el=>el.classList.add('hidden'));
   const el=document.getElementById('view-'+v); if(el) el.classList.remove('hidden');
   document.querySelectorAll('#nav .nav-item').forEach(n=>n.classList.toggle('active',n.dataset.view===v));
+  document.querySelectorAll('.mobile-nav-item').forEach(n=>n.classList.toggle('active',n.dataset.view===v));
   const titles={dashboard:'Executive Dashboard',upload:'Upload HMIS Data',reports:'Reports & Analytics',indicators:'Indicators Catalogue',about:'About'};
   document.getElementById('viewTitle').textContent=titles[v]||'';
   if(v==='dashboard') Dashboard.render();
