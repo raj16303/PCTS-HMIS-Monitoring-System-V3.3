@@ -2473,9 +2473,11 @@ function bindUpload(){
   file.addEventListener('change',e=>{if(e.target.files[0]) handleFile(e.target.files[0]);});
 }
 async function handleFile(f){
-  const meta=document.getElementById('fileMeta'), status=document.getElementById('loadStatus'), msg=document.getElementById('loadMsg');
-  meta.classList.remove('hidden'); meta.innerHTML=`<b>${f.name}</b> · ${(f.size/1024/1024).toFixed(2)} MB`;
-  status.classList.remove('hidden'); msg.textContent='Reading workbook…';
+  const meta=document.getElementById('fileMeta'), status=document.getElementById('loadStatus');
+  meta.classList.remove('hidden'); meta.innerHTML=`<b>${Util.esc(f.name)}</b> · ${(f.size/1024/1024).toFixed(2)} MB`;
+  status.classList.remove('hidden');
+  status.innerHTML = `<span class="spinner"></span> <span id="loadMsg">Reading workbook…</span>`;
+  const msg = document.getElementById('loadMsg');
   try{
     await new Promise(r=>setTimeout(r,50));
     const data=await ExcelEngine.parse(f);
@@ -2486,23 +2488,26 @@ async function handleFile(f){
     status.classList.add('hidden');
     meta.innerHTML += `<div class="mt-2 text-xs text-[color:var(--muted)]">✅ Parsed ${Util.fmt(data.records.length)} records · ${data.indicators.length} indicators · ${FilterEngine.distinctMonths(data.records).length} months.</div>`;
     setView('dashboard');
-  }catch(err){console.error(err);status.innerHTML='<span class="text-red-600">Failed to parse file: '+err.message+'</span>';}
+  }catch(err){console.error(err);status.innerHTML='<span class="text-red-600">Failed to parse file: '+Util.esc(err.message)+'</span>';}
 }
 
 function toggleSidebar(force){
-  const a=document.querySelector('aside.sidebar'), o=document.getElementById('drawerOverlay');
+  const a=document.querySelector('aside.floating-sidebar, aside.sidebar'), o=document.getElementById('drawerOverlay');
+  if(!a) return;
   const willOpen = force===undefined ? !a.classList.contains('open') : force;
-  if(willOpen){ a.classList.remove('hidden'); a.classList.add('open'); o.classList.add('open'); }
-  else { a.classList.remove('open'); if(window.innerWidth<768) a.classList.add('hidden'); o.classList.remove('open'); }
+  if(willOpen){ a.classList.remove('hidden'); a.classList.add('open'); if(o) o.classList.add('open'); }
+  else { a.classList.remove('open'); if(window.innerWidth<768) a.classList.add('hidden'); if(o) o.classList.remove('open'); }
 }
 
 function extractSheetInfo(u){
   if(!u) return null;
   u = u.trim();
-  const pubM = u.match(/\/spreadsheets\/d\/e\/([A-Za-z0-9_-]+)\/pub/);
-  if(pubM) return {published:true, base:u.split('?')[0], id:pubM[1], gid:(u.match(/[#&?]gid=(\d+)/)||[])[1]||''};
-  const m = u.match(/\/spreadsheets\/d\/([A-Za-z0-9_-]+)/);
-  if(m) return {published:false, id:m[1], gid:(u.match(/[#&?]gid=(\d+)/)||[])[1]||'0'};
+  const gid = (u.match(/[#&?]gid=(\d+)/)||[])[1] || '';
+  const pubM = u.match(/\/spreadsheets\/(?:u\/\d+\/)?d\/e\/([A-Za-z0-9_-]+)/);
+  if(pubM) return {published:true, base:`https://docs.google.com/spreadsheets/d/e/${pubM[1]}/pub`, id:pubM[1], gid};
+  if(/^2PACX-[A-Za-z0-9_-]{15,}$/.test(u)) return {published:true, base:`https://docs.google.com/spreadsheets/d/e/${u}/pub`, id:u, gid:''};
+  const m = u.match(/\/spreadsheets\/(?:u\/\d+\/)?d\/([A-Za-z0-9_-]+)/);
+  if(m) return {published:false, id:m[1], gid:gid||'0'};
   if(/^[A-Za-z0-9_-]{20,}$/.test(u)) return {published:false, id:u, gid:'0'};
   return null;
 }
@@ -2510,28 +2515,46 @@ async function tryFetch(url, kind){
   const res = await fetch(url, {mode:'cors', redirect:'follow', credentials:'omit'});
   if(!res.ok) throw new Error('HTTP '+res.status);
   const ct = (res.headers.get('content-type')||'').toLowerCase();
-  if(ct.includes('text/html')) throw new Error('Sheet not public. Share as "Anyone with the link — Viewer".');
+  if(ct.includes('text/html')) throw new Error('Returned HTML instead of CSV/XLSX (check Publish to web / public sharing).');
   return kind==='binary' ? await res.arrayBuffer() : await res.text();
 }
 async function loadFromGoogleSheet(url){
-  const status=document.getElementById('loadStatus'), msg=document.getElementById('loadMsg'), meta=document.getElementById('fileMeta');
+  const status=document.getElementById('loadStatus'), meta=document.getElementById('fileMeta');
   const info = extractSheetInfo(url);
-  if(!info){ alert('Invalid Google Sheet URL / ID'); return; }
+  if(!info){
+    status.classList.remove('hidden');
+    status.innerHTML = `<div class="text-red-600 font-semibold">Invalid Google Sheet URL or ID. Paste a normal Sheet link or Publish-to-web link.</div>`;
+    return;
+  }
   meta.classList.remove('hidden');
-  meta.innerHTML = info.published ? `<b>Google Sheet (Published):</b> ${info.id}` : `<b>Google Sheet:</b> ${info.id} (gid ${info.gid||'0'})`;
-  status.classList.remove('hidden'); msg.textContent = 'Fetching from Google Sheets…';
+  meta.innerHTML = info.published
+    ? `<b>Google Sheet (Published):</b> ${Util.esc(info.id)}${info.gid ? ' (gid '+Util.esc(info.gid)+')' : ''}`
+    : `<b>Google Sheet:</b> ${Util.esc(info.id)} (gid ${Util.esc(info.gid||'0')})`;
+  status.classList.remove('hidden');
+  status.innerHTML = `<span class="spinner"></span> <span id="loadMsg">Fetching from Google Sheets…</span>`;
+  const msg = document.getElementById('loadMsg');
 
   const attempts = [];
   if(info.published){
-    const csvUrl = info.base.includes('output=csv') ? info.base : `${info.base}?output=csv${info.gid?('&gid='+info.gid):''}&single=true`;
-    attempts.push({label:'published CSV', url:csvUrl, kind:'text', parseKind:'csv'});
+    const pubCsvWithGid = info.gid ? `${info.base}?gid=${info.gid}&single=true&output=csv` : `${info.base}?output=csv`;
+    const pubCsvPlain = `${info.base}?output=csv`;
+    const pubXlsx = `${info.base}?output=xlsx`;
+    if(info.gid){
+      attempts.push({label:'published CSV (tab)', url:pubCsvWithGid, kind:'text', parseKind:'csv'});
+    }
+    attempts.push(
+      {label:'published CSV', url:pubCsvPlain, kind:'text', parseKind:'csv'},
+      {label:'published XLSX', url:pubXlsx, kind:'binary', parseKind:undefined},
+      {label:'proxy published CSV', url:`https://api.allorigins.win/raw?url=${encodeURIComponent(pubCsvWithGid)}`, kind:'text', parseKind:'csv'}
+    );
+  } else {
+    attempts.push(
+      {label:'xlsx export', url:`https://docs.google.com/spreadsheets/d/${info.id}/export?format=xlsx&gid=${info.gid||'0'}`, kind:'binary', parseKind:undefined},
+      {label:'csv export',  url:`https://docs.google.com/spreadsheets/d/${info.id}/export?format=csv&gid=${info.gid||'0'}`,  kind:'text',   parseKind:'csv'},
+      {label:'gviz csv',    url:`https://docs.google.com/spreadsheets/d/${info.id}/gviz/tq?tqx=out:csv&gid=${info.gid||'0'}`, kind:'text',   parseKind:'csv'},
+      {label:'proxy csv (fallback)', url:`https://api.allorigins.win/raw?url=${encodeURIComponent(`https://docs.google.com/spreadsheets/d/${info.id}/export?format=csv&gid=${info.gid||'0'}`)}`, kind:'text', parseKind:'csv'}
+    );
   }
-  attempts.push(
-    {label:'xlsx export', url:`https://docs.google.com/spreadsheets/d/${info.id}/export?format=xlsx&gid=${info.gid||'0'}`, kind:'binary', parseKind:undefined},
-    {label:'csv export',  url:`https://docs.google.com/spreadsheets/d/${info.id}/export?format=csv&gid=${info.gid||'0'}`,  kind:'text',   parseKind:'csv'},
-    {label:'gviz csv',    url:`https://docs.google.com/spreadsheets/d/${info.id}/gviz/tq?tqx=out:csv&gid=${info.gid||'0'}`, kind:'text',   parseKind:'csv'},
-    {label:'proxy csv (fallback)', url:`https://api.allorigins.win/raw?url=${encodeURIComponent(`https://docs.google.com/spreadsheets/d/${info.id}/export?format=csv&gid=${info.gid||'0'}`)}`, kind:'text', parseKind:'csv'}
-  );
 
   const errors=[];
   for(const a of attempts){
@@ -2554,7 +2577,7 @@ async function loadFromGoogleSheet(url){
       errors.push(`${a.label}: ${err.message}`);
     }
   }
-  status.innerHTML = `<div class="text-red-600"><b>Failed to load Google Sheet.</b><br/>Attempts:<br/>• ${errors.join('<br/>• ')}</div>`;
+  status.innerHTML = `<div class="text-red-600"><b>Failed to load Google Sheet.</b><br/>Attempts:<br/>• ${errors.map(e=>Util.esc(e)).join('<br/>• ')}</div>`;
 }
 
 const DEFAULT_GS_URL = 'https://docs.google.com/spreadsheets/d/1WXe9vB_kvfoiyOfmaaaJI3KnKmUIKYx-s89HwxqyFIU/edit?gid=1529769453#gid=1529769453';
