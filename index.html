@@ -724,17 +724,81 @@ const Util = {
   fmt(n){ if(n==null||isNaN(n))return ''; return Number(n).toLocaleString('en-IN'); },
   norm(s){ return (s==null?'':String(s)).replace(/\s+/g,' ').trim(); },
   monthKey(str){
+    const NAMES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const M = {
+      jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,sept:9,oct:10,nov:11,dec:12,
+      january:1,february:2,march:3,april:4,june:6,july:7,august:8,september:9,october:10,november:11,december:12
+    };
+    const mkRes = (y, m) => ({ key: y*100+m, label: `${NAMES[m-1]}-${y}`, sort: y*100+m, year: y, mo: m });
+
+    if(str instanceof Date && !isNaN(str.getTime())){
+      return mkRes(str.getFullYear(), str.getMonth()+1);
+    }
+
     const s = Util.norm(str);
-    const M={Jan:1,Feb:2,Mar:3,Apr:4,May:5,Jun:6,Jul:7,Aug:8,Sep:9,Sept:9,Oct:10,Nov:11,Dec:12,
-             January:1,February:2,March:3,April:4,June:6,July:7,August:8,September:9,October:10,November:11,December:12};
-    let m,y;
-    let mm = s.match(/^([A-Za-z]+)[-\s\/]+(\d{2,4})$/);
-    if(mm){ m=M[mm[1]]||M[mm[1].slice(0,3)]; y=+mm[2]; if(y<100)y+=2000; }
-    else { mm = s.match(/^(\d{4})[-\/](\d{1,2})/); if(mm){y=+mm[1];m=+mm[2];} }
-    if(!m||!y) return {key:'zz-'+s,label:s,sort:9e9,year:0,mo:0};
-    return {key:y*100+m,label:s,sort:y*100+m,year:y,mo:m};
+    if(!s) return {key:'zz-',label:'',sort:9e9,year:0,mo:0};
+
+    // 1. Excel / Google Sheets serial date number (e.g. 46113 -> Apr-2026)
+    const numVal = (typeof str === 'number') ? str : (/^\d{1,6}(?:\.\d+)?$/.test(s) ? Number(s) : NaN);
+    if(!isNaN(numVal)){
+      // YYYYMM format (e.g. 202604)
+      if(numVal >= 190001 && numVal <= 219912 && Number.isInteger(numVal)){
+        const y = Math.floor(numVal / 100), m = numVal % 100;
+        if(m >= 1 && m <= 12) return mkRes(y, m);
+      }
+      // Standard Excel 1900 serial date (roughly 1954 to 2119)
+      if(numVal >= 20000 && numVal <= 80000){
+        const days = Math.floor(numVal + 1e-4) - 25569;
+        const d = new Date(days * 86400000);
+        if(!isNaN(d.getTime())) return mkRes(d.getUTCFullYear(), d.getUTCMonth()+1);
+      }
+      // Plain month number 1..12
+      if(numVal >= 1 && numVal <= 12 && Number.isInteger(numVal)){
+        return { key: numVal, label: NAMES[numVal-1], sort: numVal, year: 0, mo: numVal };
+      }
+    }
+
+    let m, y, mm;
+    // 2. "Apr-2026", "Apr 26", "April/2026"
+    if((mm = s.match(/^([A-Za-z]+)[-\s\/,]+(\d{2,4})$/))){
+      const k = mm[1].toLowerCase();
+      m = M[k] || M[k.slice(0,3)];
+      y = +mm[2]; if(y < 100) y += 2000;
+    }
+    // 3. "01-Apr-2026" or "1 Apr 26"
+    else if((mm = s.match(/^\d{1,2}[-\s\/]+([A-Za-z]+)[-\s\/,]+(\d{2,4})$/))){
+      const k = mm[1].toLowerCase();
+      m = M[k] || M[k.slice(0,3)];
+      y = +mm[2]; if(y < 100) y += 2000;
+    }
+    // 4. "2026-04" or "2026/04/01" or ISO timestamp
+    else if((mm = s.match(/^(\d{4})[-\/](\d{1,2})(?:[-\/]\d{1,2})?(?:[T\s].*)?$/))){
+      y = +mm[1]; m = +mm[2];
+    }
+    // 5. "04-2026" or "04/2026"
+    else if((mm = s.match(/^(\d{1,2})[-\/](\d{4})$/))){
+      m = +mm[1]; y = +mm[2];
+    }
+    // 6. "01-04-2026" or "01/04/2026" (DD-MM-YYYY)
+    else if((mm = s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{2,4})$/))){
+      const p1 = +mm[1], p2 = +mm[2];
+      y = +mm[3]; if(y < 100) y += 2000;
+      m = (p2 >= 1 && p2 <= 12) ? p2 : p1;
+    }
+    // 7. JS Date.toString() e.g. "Wed Apr 01 2026 00:00:00 GMT+0530"
+    else if((mm = s.match(/^[A-Za-z]{3}\s+([A-Za-z]{3})\s+\d{1,2}\s+(\d{4})\b/))){
+      m = M[mm[1].toLowerCase()]; y = +mm[2];
+    }
+    // 8. Standalone month name e.g. "April" or "Apr"
+    else if(M[s.toLowerCase()]){
+      const mo = M[s.toLowerCase()];
+      return { key: mo, label: NAMES[mo-1], sort: mo, year: 0, mo };
+    }
+
+    if(!m || !y || m < 1 || m > 12) return {key:'zz-'+s,label:s,sort:9e9,year:0,mo:0};
+    return mkRes(y, m);
   },
-  fyOf(m){ if(!m||!m.mo) return ''; const start = m.mo>=4?m.year:m.year-1; return `FY${start}-${String(start+1).slice(2)}`; },
+  fyOf(m){ if(!m||!m.mo||!m.year) return ''; const start = m.mo>=4?m.year:m.year-1; return `FY${start}-${String(start+1).slice(2)}`; },
   download(blob,name){ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000); },
   debounce(fn,ms){let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms)};},
   esc(s){ return (s==null?'':String(s)).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); },

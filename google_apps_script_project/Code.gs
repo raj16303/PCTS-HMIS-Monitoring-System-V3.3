@@ -249,8 +249,8 @@ function getHMISDataFromActiveSheet() {
 
       if (!dist && !blk && !fac) continue;
 
-      var monthStr = String(mth || '').trim();
-      var mk = parseMonthKey(monthStr);
+      var mk = parseMonthKey(mth);
+      var monthStr = mk.label || String(mth || '').trim();
 
       var rec = {
         district: String(dist || '').trim(),
@@ -258,7 +258,7 @@ function getHMISDataFromActiveSheet() {
         sector: metaMap.sector >= 0 ? String(row[metaMap.sector] || '').trim() : '',
         facilityCode: metaMap.facilityCode >= 0 ? String(row[metaMap.facilityCode] || '').trim() : '',
         facility: String(fac || '').trim(),
-        month: mk.label || monthStr,
+        month: monthStr,
         monthKey: mk.key,
         monthSort: mk.sort,
         year: mk.year,
@@ -300,37 +300,74 @@ function getHMISDataFromActiveSheet() {
 /**
  * Month parser helper
  */
-function parseMonthKey(str) {
-  var s = String(str || '').trim();
+function parseMonthKey(val) {
+  var NAMES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   var M = {
-    Jan:1,Feb:2,Mar:3,Apr:4,May:5,Jun:6,Jul:7,Aug:8,Sep:9,Sept:9,Oct:10,Nov:11,Dec:12,
-    January:1,February:2,March:3,April:4,June:6,July:7,August:8,September:9,October:10,November:11,December:12
+    jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,sept:9,oct:10,nov:11,dec:12,
+    january:1,february:2,march:3,april:4,june:6,july:7,august:8,september:9,october:10,november:11,december:12
   };
-  var m, y;
-  var mm = s.match(/^([A-Za-z]+)[-\s\/]+(\d{2,4})$/);
-  if (mm) {
-    m = M[mm[1]] || M[mm[1].slice(0,3)];
-    y = Number(mm[2]);
-    if (y < 100) y += 2000;
-  } else {
-    mm = s.match(/^(\d{4})[-\/](\d{1,2})/);
-    if (mm) { y = Number(mm[1]); m = Number(mm[2]); }
+  function mkRes(y, m) {
+    var fyStart = m >= 4 ? y : y - 1;
+    return {
+      key: y * 100 + m,
+      label: NAMES[m - 1] + '-' + y,
+      sort: y * 100 + m,
+      year: y,
+      mo: m,
+      fy: 'FY' + fyStart + '-' + String(fyStart + 1).slice(2)
+    };
   }
 
-  if (!m || !y) {
+  if (val instanceof Date && !isNaN(val.getTime())) {
+    return mkRes(val.getFullYear(), val.getMonth() + 1);
+  }
+
+  var s = String(val == null ? '' : val).trim();
+  if (!s) return { key: 'zz-', label: '', sort: 999999, year: 0, mo: 0, fy: '' };
+
+  var numVal = (typeof val === 'number') ? val : (/^\d{1,6}(?:\.\d+)?$/.test(s) ? Number(s) : NaN);
+  if (!isNaN(numVal)) {
+    if (numVal >= 190001 && numVal <= 219912 && Math.floor(numVal) === numVal) {
+      var yy = Math.floor(numVal / 100), mm0 = numVal % 100;
+      if (mm0 >= 1 && mm0 <= 12) return mkRes(yy, mm0);
+    }
+    if (numVal >= 20000 && numVal <= 80000) {
+      var d = new Date((Math.floor(numVal + 0.0001) - 25569) * 86400000);
+      if (!isNaN(d.getTime())) return mkRes(d.getUTCFullYear(), d.getUTCMonth() + 1);
+    }
+    if (numVal >= 1 && numVal <= 12 && Math.floor(numVal) === numVal) {
+      return { key: numVal, label: NAMES[numVal - 1], sort: numVal, year: 0, mo: numVal, fy: '' };
+    }
+  }
+
+  var m, y, mm;
+  if ((mm = s.match(/^([A-Za-z]+)[-\s\/,]+(\d{2,4})$/))) {
+    var k = mm[1].toLowerCase();
+    m = M[k] || M[k.slice(0,3)];
+    y = Number(mm[2]); if (y < 100) y += 2000;
+  } else if ((mm = s.match(/^\d{1,2}[-\s\/]+([A-Za-z]+)[-\s\/,]+(\d{2,4})$/))) {
+    var k2 = mm[1].toLowerCase();
+    m = M[k2] || M[k2.slice(0,3)];
+    y = Number(mm[2]); if (y < 100) y += 2000;
+  } else if ((mm = s.match(/^(\d{4})[-\/](\d{1,2})(?:[-\/]\d{1,2})?(?:[T\s].*)?$/))) {
+    y = Number(mm[1]); m = Number(mm[2]);
+  } else if ((mm = s.match(/^(\d{1,2})[-\/](\d{4})$/))) {
+    m = Number(mm[1]); y = Number(mm[2]);
+  } else if ((mm = s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{2,4})$/))) {
+    var p1 = Number(mm[1]), p2 = Number(mm[2]);
+    y = Number(mm[3]); if (y < 100) y += 2000;
+    m = (p2 >= 1 && p2 <= 12) ? p2 : p1;
+  } else if ((mm = s.match(/^[A-Za-z]{3}\s+([A-Za-z]{3})\s+\d{1,2}\s+(\d{4})\b/))) {
+    m = M[mm[1].toLowerCase()]; y = Number(mm[2]);
+  } else if (M[s.toLowerCase()]) {
+    var mo = M[s.toLowerCase()];
+    return { key: mo, label: NAMES[mo - 1], sort: mo, year: 0, mo: mo, fy: '' };
+  }
+
+  if (!m || !y || m < 1 || m > 12) {
     return { key: 'zz-' + s, label: s, sort: 999999, year: 0, mo: 0, fy: '' };
   }
-  var fyStart = m >= 4 ? y : y - 1;
-  var fyStr = 'FY' + fyStart + '-' + String(fyStart + 1).slice(2);
-
-  return {
-    key: y * 100 + m,
-    label: s,
-    sort: y * 100 + m,
-    year: y,
-    mo: m,
-    fy: fyStr
-  };
+  return mkRes(y, m);
 }
 
 /**
