@@ -1,6 +1,6 @@
 {
   "name": "PCTS & HMIS Monitoring System",
-  "description": "HMIS Monitoring and Reporting Platform with print-friendly layout, detailed location headers, and PDF export",
+  "description": "PCTS & HMIS Analytics, Reporting & Self-Service Download Portal for pcts.rstechworld.men — Developed by RS TechWorld",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

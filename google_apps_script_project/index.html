@@ -432,7 +432,7 @@
     <!-- DEVELOPER INFO & LOGOUT CARD (Frosted Glass Inside Dark Sidebar) -->
     <div class="mt-auto p-3.5 rounded-2xl border border-white/10" style="background:rgba(255,255,255,0.05);backdrop-filter:blur(10px)">
       <div class="text-[10px] uppercase tracking-wider font-bold text-sky-400 mb-0.5">Developed By</div>
-      <div class="text-[13px] font-bold text-white">RS Solanki, IA</div>
+      <div class="text-[13px] font-bold text-white">RS TechWorld</div>
       <div class="text-[10.5px] text-slate-400 mt-0.5">BCMHO, Banera (Bhilwara)</div>
       <div class="mt-3 pt-2.5 border-t border-white/10 flex items-center justify-between">
         <div class="text-[11px] font-bold text-emerald-400 flex items-center gap-1.5">
@@ -641,7 +641,7 @@
             <div class="text-xs text-[color:var(--muted)]">Office of Block Chief Medical &amp; Health Officer, Banera (Bhilwara)</div>
           <p class="text-sm text-[color:var(--muted)] mt-1">Enterprise Government MIS Platform for HMIS monthly monitoring &amp; reporting.</p>
           <div class="mt-4 text-sm space-y-2">
-            <div><b>Developed By:</b> RS Solanki, IA</div>
+            <div><b>Developed By:</b> RS TechWorld</div>
             <div><b>Department:</b> Medical &amp; Health Department</div>
             <div><b>Office:</b> Block Chief Medical Health Officer, Banera</div>
             <div><b>Version:</b> 1.1.0</div>
@@ -1519,17 +1519,7 @@ const Report = {
         html += `<td class="num grand text-center font-bold">${Util.fmt(r.total)}</td></tr>`;
       }
     }
-    
-    html += `</tbody><tfoot><tr>`;
-    if(model.hasHierarchy && model.hierarchyCols && model.hierarchyCols.length === 3){
-      html += `<td colspan="3" class="font-bold uppercase tracking-wider text-slate-900 pl-4">Grand Total</td>`;
-    } else if(model.hasHierarchy && model.hierarchyCols && model.hierarchyCols.length === 2){
-      html += `<td colspan="2" class="font-bold uppercase tracking-wider text-slate-900 pl-4">Grand Total</td>`;
-    } else {
-      html += `<td class="sticky-col font-bold">Grand Total</td>`;
-    }
-    for(const m of model.months) html += `<td class="num grand text-center">${Util.fmt(model.total.cells[m])}</td>`;
-    html += `<td class="num grand text-center font-extrabold text-blue-900">${Util.fmt(model.total.total)}</td></tr></tfoot></table></div>`;
+    html += `</tbody></table></div>`;
     html += `<div class="flex items-center gap-3 mt-3"><div class="text-xs text-[color:var(--muted)]">Showing ${total?start+1:0}-${end} of ${Util.fmt(total)}</div><div class="pager ml-auto" id="pager"></div></div>`;
     host.innerHTML=html;
 
@@ -1685,7 +1675,6 @@ const Exporter = {
       for(const r of m.rows){
         aoa.push([r.block || '', r.sector || '', r.facility || r.label, ...m.months.map(x=>r.cells[x]||0), r.total]);
       }
-      aoa.push(['Grand Total', '', '', ...m.months.map(x=>m.total.cells[x]||0), m.total.total]);
       colWidths = [{wch:18}, {wch:20}, {wch:36}, ...m.months.map(()=>({wch:12})), {wch:15}];
       nCols = 3 + m.months.length;
     } else if(m.hasHierarchy && m.hierarchyCols && m.hierarchyCols.length === 2){
@@ -1693,13 +1682,11 @@ const Exporter = {
       for(const r of m.rows){
         aoa.push([r.block || '', r.sector || r.label, ...m.months.map(x=>r.cells[x]||0), r.total]);
       }
-      aoa.push(['Grand Total', '', ...m.months.map(x=>m.total.cells[x]||0), m.total.total]);
       colWidths = [{wch:20}, {wch:24}, ...m.months.map(()=>({wch:12})), {wch:15}];
       nCols = 2 + m.months.length;
     } else {
       aoa.push([m.rowLabel, ...m.months, 'Grand Total']);
       for(const r of m.rows) aoa.push([r.label, ...m.months.map(x=>r.cells[x]||0), r.total]);
-      aoa.push(['Grand Total', ...m.months.map(x=>m.total.cells[x]||0), m.total.total]);
       colWidths = [{wch:45}, ...m.months.map(()=>({wch:12})), {wch:15}];
       nCols = 1 + m.months.length;
     }
@@ -1973,8 +1960,6 @@ const Exporter = {
       horizontalPageBreak: false,
       head: [headRow],
       body: bodyRows,
-      foot: [footRow],
-      showFoot: 'lastPage',
       theme: 'grid',
       styles: {
         fontSize: tableFontSize,
@@ -2039,7 +2024,7 @@ const Exporter = {
           doc.text(`HMIS Monitoring System  |  ${m.def.title}` + (indTitle ? ` — ${indTitle.slice(0, 80)}` : ''), marginX, 22);
         }
         doc.setFontSize(7.5); doc.setTextColor(100, 116, 139);
-        const footerLeft = `Developed By: RS Solanki, IA` + (meta ? `  |  Generated: ${meta.generatedAt}` : '');
+        const footerLeft = `Developed By: RS TechWorld` + (meta ? `  |  Generated: ${meta.generatedAt}` : '');
         doc.text(footerLeft, marginX, pageHeight - 12);
         doc.text(`Page ${doc.internal.getNumberOfPages()}`, pageWidth - 45, pageHeight - 12);
       }
@@ -2221,8 +2206,6 @@ const Exporter = {
         horizontalPageBreak: false,
         head: [['Indicator / Item', ...months, 'Grand\nTotal']],
         body: rows.map(r=>[r.label, ...months.map(x=>Util.fmt(r.cells[x])), Util.fmt(r.total)]),
-        foot: [bulkFootRow],
-        showFoot: 'lastPage',
         theme: 'grid',
         styles: {
           fontSize: tableFontSize,
@@ -2273,7 +2256,7 @@ const Exporter = {
           }
           doc.setFontSize(7.5); doc.setTextColor(100, 116, 139);
           const genDate = new Date().toLocaleDateString('en-IN');
-          doc.text(`Developed By: RS Solanki, IA  |  Generated: ${genDate}`, marginX, pageHeight - 12);
+          doc.text(`Developed By: RS TechWorld  |  Generated: ${genDate}`, marginX, pageHeight - 12);
           doc.text(`Page ${doc.internal.getNumberOfPages()}`, pageWidth - 45, pageHeight - 12);
         }
       });
@@ -2806,7 +2789,7 @@ function showLogin(){
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.15);font-size:12px">
                 <div>
                   <div style="color:rgba(255,255,255,0.65);font-size:10px;text-transform:uppercase;font-weight:700">Developed By</div>
-                  <div style="font-weight:700;color:#ffffff;margin-top:2px">RS Solanki, IA</div>
+                  <div style="font-weight:700;color:#ffffff;margin-top:2px">RS TechWorld</div>
                 </div>
                 <div>
                   <div style="color:rgba(255,255,255,0.65);font-size:10px;text-transform:uppercase;font-weight:700">Department</div>

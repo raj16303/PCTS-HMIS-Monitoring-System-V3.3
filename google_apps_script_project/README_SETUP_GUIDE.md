@@ -1,6 +1,6 @@
 # PCTS & HMIS Monitoring System — Google Apps Script & Google Sheet Setup Guide
-**चिकित्सा एवं स्वास्थ्य विभाग — कार्यालय ब्लॉक मुख्य चिकित्सा एवं स्वास्थ्य अधिकारी, बनेड़ा (भीलवाड़ा)**  
-**Developed By: RS Solanki, IA**
+**pcts.rstechworld.men**  
+**Developed by RS TechWorld**
 
 ---
 
@@ -99,4 +99,4 @@
 - **Bulk Facility Export**: पूरे ब्लॉक की सभी सुविधाओं के लिए 1-क्लिक ज़िप एक्सपोर्ट।
 
 ---
-**Medical & Health Department — BCMHO Banera (Bhilwara)**
+**Developed by RS TechWorld · pcts.rstechworld.men**

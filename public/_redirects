@@ -1,0 +1,7 @@
+# Cloudflare Pages Routing Rules — pcts.rstechworld.men
+# /api/* routes are handled automatically by /functions/api/*
+# Static files (/assets/*, /*.zip) are served directly.
+
+/portal /index.html 200
+/reports /index.html 200
+/deploy /index.html 200

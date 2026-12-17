@@ -1,8 +1,8 @@
 /**
  * =====================================================================================
  * PCTS & HMIS MONITORING SYSTEM — GOOGLE APPS SCRIPT WEB APP ENGINE
- * Office of Block Chief Medical & Health Officer (BCMHO), Banera (Bhilwara)
- * Developed By: RS Solanki, IA
+ * Portal: pcts.rstechworld.men
+ * Developed by RS TechWorld
  * =====================================================================================
  * 
  * This file (Code.gs) powers both:
@@ -13,7 +13,7 @@
 
 // Global Configuration
 var CONFIG = {
-  APP_TITLE: 'PCTS & HMIS Monitoring System — BCMHO, Banera',
+  APP_TITLE: 'PCTS & HMIS Monitoring Portal — RS TechWorld',
   DEFAULT_SHEET_NAME: 'HMIS_Data',
   ADMIN_USER: 'Raj',
   ADMIN_PASS: 'Raj#333',

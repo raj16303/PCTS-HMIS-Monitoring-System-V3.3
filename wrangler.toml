@@ -1,0 +1,23 @@
+# Cloudflare Pages Configuration — pcts.rstechworld.men
+# Developed by RS TechWorld
+
+name = "pcts-rstechworld-men"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "dist"
+
+[vars]
+CUSTOM_DOMAIN = "pcts.rstechworld.men"
+MERCHANT_NAME = "RS TechWorld"
+CASHFREE_ENV = "PRODUCTION"
+REPORT_PRICE_INR = "29"
+
+# Configure sensitive secrets in Cloudflare Dashboard:
+# Workers & Pages -> pcts-rstechworld-men -> Settings -> Environment Variables (Encrypted):
+# - RAZORPAY_KEY_ID
+# - RAZORPAY_KEY_SECRET
+# - CASHFREE_APP_ID
+# - CASHFREE_SECRET_KEY
+# - MERCHANT_UPI_ID
+# - PAYMENT_SIGNING_SECRET
+# - ADMIN_PASSCODE
+# - STAFF_PASSCODE
