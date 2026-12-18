@@ -94,9 +94,28 @@ async function startServer() {
   app.post('/api/payments/upi/verify', adaptHandler(handleUpiVerify));
   app.post('/api/payments/verify-token', adaptHandler(handleVerifyToken));
 
+  app.get('/api/health', (_req, res) => {
+    res.json({ ok: true, runtime: 'node-express', domain: process.env.CUSTOM_DOMAIN || 'pcts.rstechworld.men' });
+  });
+
   app.get('/api/auth/status', adaptHandler(handleAuthStatus));
   app.post('/api/auth/setup', adaptHandler(handleAuthSetup));
   app.post('/api/auth/login', adaptHandler(handleAuthLogin));
+
+  // Never let unmatched /api/* routes fall through to SPA HTML
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ ok: false, error: 'API endpoint not found.' });
+  });
+
+  // Always return JSON for body-parser or middleware errors on /api/*
+  app.use((err: unknown, req: express.Request, res: express.Response, next: express.NextFunction) => {
+    if (req.path.startsWith('/api')) {
+      const msg = err instanceof Error ? err.message : 'Server API error';
+      res.status(400).json({ ok: false, error: msg });
+      return;
+    }
+    next(err);
+  });
 
   const isProd = process.env.NODE_ENV === 'production';
   if (!isProd) {

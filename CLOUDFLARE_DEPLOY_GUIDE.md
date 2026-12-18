@@ -26,7 +26,7 @@ npm run build
 npx wrangler pages deploy dist --project-name=pcts-rstechworld-men
 ```
 
-> **Note:** Cloudflare Pages automatically `/functions/api/*` folder ko edge serverless functions ke roop me deploy kar dega — alag backend server ki zaroorat nahi hai.
+> **Important:** Cloudflare Pages Dashboard me sirf `dist/` folder ko browser se "Upload assets" (Direct Upload) karne par `/functions/api/*` upload nahi hota (aur Login/Payment APIs JSON ki jagah HTML error deti hain). Hamesha **Connect to Git** ya **`npx wrangler pages deploy dist`** use karein taaki `/functions/api/*` edge functions automatically deploy hon.
 
 ---
 

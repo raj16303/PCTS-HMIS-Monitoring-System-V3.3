@@ -2057,6 +2057,28 @@ function triggerZipDownload(path, filename){
 function downloadCloudflareZip(){ triggerZipDownload('/pcts_rstechworld_cloudflare_project.zip', 'pcts_rstechworld_cloudflare_project.zip'); }
 function downloadGASZip(){ triggerZipDownload('/google_apps_script_hmis_project.zip', 'google_apps_script_hmis_project.zip'); }
 
+async function apiFetchJson(url, options = {}){
+  const headers = Object.assign({ Accept: 'application/json' }, options.headers || {});
+  const res = await fetch(url, Object.assign({ credentials: 'same-origin' }, options, { headers }));
+  const text = await res.text();
+  let data = null;
+  try {
+    data = text ? JSON.parse(text) : {};
+  } catch {
+    const trimmed = (text || '').trim();
+    if(trimmed.startsWith('<')){
+      const isStaticHost = res.status === 404 || res.status === 405;
+      throw new Error(
+        isStaticHost
+          ? `Server API unavailable at ${url} (HTTP ${res.status}). If hosted on Cloudflare Pages, deploy via Git or Wrangler CLI so /functions/api/* is active (do not upload dist/ alone).`
+          : `Session/proxy returned an HTML page instead of JSON (HTTP ${res.status}). Please reload the page or open the app URL directly in a new browser tab.`
+      );
+    }
+    throw new Error(`Invalid server response (HTTP ${res.status}).`);
+  }
+  return { res, data };
+}
+
 // ---------------------- Live Payment Gate & Gateways ---------------
 const PaymentGate = {
   config: { priceInr: 29, merchantName: 'RS TechWorld', razorpay: {enabled:false,keyId:''}, cashfree: {enabled:false,env:'production'}, upi: {enabled:false,upiId:''} },
@@ -2077,9 +2099,9 @@ const PaymentGate = {
   },
   async loadConfig(){
     try {
-      const res = await fetch('/api/payments/config');
-      if(res.ok){
-        this.config = await res.json();
+      const { res, data } = await apiFetchJson('/api/payments/config');
+      if(res.ok && data){
+        this.config = data;
         const priceTxt = `₹${this.config.priceInr || 29}`;
         ['heroPriceDisplay','payModalAmount'].forEach(id=>{ const el = document.getElementById(id); if(el) el.textContent = priceTxt; });
         const badge = document.getElementById('adminGatewayPriceBadge'); if(badge) badge.textContent = `Fee: ${priceTxt}`;
@@ -2137,8 +2159,7 @@ const PaymentGate = {
     this.showError('');
     const btn = document.getElementById('rzpPayBtn'); btn.disabled = true; btn.textContent = 'Creating Razorpay Order…';
     try {
-      const res = await fetch('/api/payments/razorpay/create-order', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(scope) });
-      const data = await res.json();
+      const { res, data } = await apiFetchJson('/api/payments/razorpay/create-order', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(scope) });
       if(!res.ok || !data.ok) throw new Error(data.error || 'Razorpay order failed');
       await this.loadScript('https://checkout.razorpay.com/v1/checkout.js');
       const rzp = new window.Razorpay({
@@ -2147,8 +2168,7 @@ const PaymentGate = {
         order_id: data.orderId, theme: { color: '#0d9488' },
         handler: async (resp) => {
           try {
-            const vRes = await fetch('/api/payments/razorpay/verify', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ ...scope, razorpay_order_id: resp.razorpay_order_id, razorpay_payment_id: resp.razorpay_payment_id, razorpay_signature: resp.razorpay_signature }) });
-            const vData = await vRes.json();
+            const { res: vRes, data: vData } = await apiFetchJson('/api/payments/razorpay/verify', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ ...scope, razorpay_order_id: resp.razorpay_order_id, razorpay_payment_id: resp.razorpay_payment_id, razorpay_signature: resp.razorpay_signature }) });
             if(!vRes.ok || !vData.ok) throw new Error(vData.error || 'Verification failed');
             this.finishUnlock(scope, vData.unlockToken, vData.receipt);
           } catch(err){ this.showError(err.message); }
@@ -2164,15 +2184,13 @@ const PaymentGate = {
     this.showError('');
     const btn = document.getElementById('cfPayBtn'); btn.disabled = true; btn.textContent = 'Creating Cashfree Order…';
     try {
-      const res = await fetch('/api/payments/cashfree/create-order', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ ...scope, customerName: document.getElementById('cfName').value, customerPhone: document.getElementById('cfPhone').value, customerEmail: document.getElementById('cfEmail').value, returnBaseUrl: window.location.origin }) });
-      const data = await res.json();
+      const { res, data } = await apiFetchJson('/api/payments/cashfree/create-order', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ ...scope, customerName: document.getElementById('cfName').value, customerPhone: document.getElementById('cfPhone').value, customerEmail: document.getElementById('cfEmail').value, returnBaseUrl: window.location.origin }) });
       if(!res.ok || !data.ok) throw new Error(data.error || 'Cashfree order failed');
       await this.loadScript('https://sdk.cashfree.com/js/v3/cashfree.js');
       const cashfree = window.Cashfree({ mode: data.env === 'sandbox' ? 'sandbox' : 'production' });
       sessionStorage.setItem('pcts_cf_pending', JSON.stringify({ orderId: data.orderId, scope }));
       await cashfree.checkout({ paymentSessionId: data.paymentSessionId, redirectTarget: '_modal' });
-      const vRes = await fetch('/api/payments/cashfree/verify', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ ...scope, orderId: data.orderId }) });
-      const vData = await vRes.json();
+      const { res: vRes, data: vData } = await apiFetchJson('/api/payments/cashfree/verify', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ ...scope, orderId: data.orderId }) });
       if(!vRes.ok || !vData.ok) throw new Error(vData.error || 'Cashfree payment not completed yet.');
       sessionStorage.removeItem('pcts_cf_pending');
       this.finishUnlock(scope, vData.unlockToken, vData.receipt);
@@ -2184,8 +2202,7 @@ const PaymentGate = {
     const qrBox = document.getElementById('upiQrBox'); qrBox.classList.add('hidden');
     if(!this.config.upi?.enabled) return;
     try {
-      const res = await fetch('/api/payments/upi/create', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(scope) });
-      const data = await res.json();
+      const { res, data } = await apiFetchJson('/api/payments/upi/create', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(scope) });
       if(!res.ok || !data.ok){ this.showError(data.error || 'UPI setup unavailable'); return; }
       this.currentUpiTxn = data;
       document.getElementById('upiPayeeLabel').textContent = data.upiId;
@@ -2201,8 +2218,7 @@ const PaymentGate = {
     const scope = PublicPortal.getScope(); if(!scope || !this.currentUpiTxn) return;
     const utr = document.getElementById('upiUtrInput').value.trim(); this.showError('');
     try {
-      const res = await fetch('/api/payments/upi/verify', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ ...scope, txnRef: this.currentUpiTxn.txnRef, utr }) });
-      const data = await res.json();
+      const { res, data } = await apiFetchJson('/api/payments/upi/verify', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ ...scope, txnRef: this.currentUpiTxn.txnRef, utr }) });
       if(!res.ok || !data.ok) throw new Error(data.error || 'UTR verification failed');
       this.finishUnlock(scope, data.unlockToken, data.receipt);
     } catch(err){ this.showError(err.message); }
@@ -2399,17 +2415,22 @@ function openStaffAuthOrWorkspace(){ if(sessionStorage.getItem('hmis_auth') === 
 
 let loginSetupMode = false;
 async function openLoginModal(){
-  document.getElementById('lgErr').classList.add('hidden');
+  const errEl = document.getElementById('lgErr');
+  errEl.classList.add('hidden');
   document.getElementById('loginModal').classList.remove('hidden');
   try {
-    const res = await fetch('/api/auth/status'); const st = await res.json();
+    const { res, data: st } = await apiFetchJson('/api/auth/status');
+    if(!res.ok) throw new Error(st.error || 'Unable to verify authentication status.');
     loginSetupMode = Boolean(st.needsSetup);
     document.getElementById('lgHeading').textContent = loginSetupMode ? 'First-Run Admin Setup' : 'Staff & Admin Sign In';
     document.getElementById('lgSubtitle').textContent = loginSetupMode ? 'Set an initial Admin passcode (min 6 chars) for this session, or configure ADMIN_PASSCODE in Cloudflare.' : 'Sign in with your Admin or Staff passcode.';
     document.getElementById('lgUserWrap').style.display = loginSetupMode ? 'none' : '';
     document.getElementById('lgPassLabel').textContent = loginSetupMode ? 'Create Admin Passcode' : 'Passcode';
     document.getElementById('lgSubmitBtn').textContent = loginSetupMode ? 'Set Passcode & Open Workspace' : 'Sign In';
-  } catch {}
+  } catch(err){
+    errEl.textContent = err.message || 'Authentication server unreachable.';
+    errEl.classList.remove('hidden');
+  }
   setTimeout(()=>document.getElementById('lgPass').focus(), 40);
 }
 function closeLoginModal(){ document.getElementById('loginModal').classList.add('hidden'); }
@@ -2445,8 +2466,7 @@ async function saveAdminPaymentSettings(){
   const token = sessionStorage.getItem('hmis_token') || '', upiId = document.getElementById('adminUpiInput').value.trim(), priceInr = Number(document.getElementById('adminPriceInput').value || 29);
   const msgEl = document.getElementById('adminPaySaveMsg');
   try {
-    const res = await fetch('/api/payments/admin-settings', { method:'POST', headers:{'Content-Type':'application/json','Authorization':`Bearer ${token}`}, body: JSON.stringify({ upiId, priceInr }) });
-    const data = await res.json();
+    const { res, data } = await apiFetchJson('/api/payments/admin-settings', { method:'POST', headers:{'Content-Type':'application/json','Authorization':`Bearer ${token}`}, body: JSON.stringify({ upiId, priceInr }) });
     if(!res.ok || !data.ok) throw new Error(data.error || 'Save failed');
     msgEl.className = 'text-xs font-semibold text-emerald-700'; msgEl.textContent = `Saved (UPI: ${data.upiId || 'unset'}, Fee: ₹${data.priceInr}).`; msgEl.classList.remove('hidden');
     await PaymentGate.loadConfig();
@@ -2560,15 +2580,36 @@ document.addEventListener('DOMContentLoaded', async ()=>{
   document.getElementById('loginForm').addEventListener('submit', async e=>{
     e.preventDefault();
     const errEl = document.getElementById('lgErr'); errEl.classList.add('hidden');
+    const submitBtn = document.getElementById('lgSubmitBtn');
+    const prevBtnTxt = submitBtn ? submitBtn.textContent : 'Sign In';
+    if(submitBtn){ submitBtn.disabled = true; submitBtn.textContent = 'Signing in…'; }
     const username = document.getElementById('lgUser').value.trim() || 'Admin', passcode = document.getElementById('lgPass').value;
     try {
       const endpoint = loginSetupMode ? '/api/auth/setup' : '/api/auth/login';
-      const res = await fetch(endpoint, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ username, passcode }) });
-      const data = await res.json();
-      if(!res.ok || !data.ok) throw new Error(data.error || 'Authentication failed');
+      const { res, data } = await apiFetchJson(endpoint, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ username, passcode }) });
+      if(!res.ok || !data.ok){
+        if(data.needsSetup){
+          loginSetupMode = true;
+          document.getElementById('lgHeading').textContent = 'First-Run Admin Setup';
+          document.getElementById('lgSubtitle').textContent = 'Set an initial Admin passcode (min 6 chars) for this session, or configure ADMIN_PASSCODE in Cloudflare.';
+          document.getElementById('lgUserWrap').style.display = 'none';
+          document.getElementById('lgPassLabel').textContent = 'Create Admin Passcode';
+          if(submitBtn) submitBtn.textContent = 'Set Passcode & Open Workspace';
+        }
+        throw new Error(data.error || 'Authentication failed');
+      }
       sessionStorage.setItem('hmis_auth','1'); sessionStorage.setItem('hmis_role', data.role || 'admin'); sessionStorage.setItem('hmis_token', data.authToken || '');
       closeLoginModal(); showWorkspace();
-    } catch(err){ errEl.textContent = err.message; errEl.classList.remove('hidden'); }
+    } catch(err){
+      errEl.textContent = err.message;
+      errEl.classList.remove('hidden');
+    } finally {
+      if(submitBtn){
+        submitBtn.disabled = false;
+        if(loginSetupMode && submitBtn.textContent === 'Signing in…') submitBtn.textContent = 'Set Passcode & Open Workspace';
+        else if(!loginSetupMode) submitBtn.textContent = prevBtnTxt;
+      }
+    }
   });
 
   await PaymentGate.loadConfig();
@@ -2578,8 +2619,7 @@ document.addEventListener('DOMContentLoaded', async ()=>{
     try {
       const sp = JSON.parse(sessionStorage.getItem('pcts_cf_pending') || 'null');
       if(sp && sp.orderId === cfOrderId && sp.scope){
-        const vRes = await fetch('/api/payments/cashfree/verify', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ ...sp.scope, orderId: cfOrderId }) });
-        const vData = await vRes.json();
+        const { res: vRes, data: vData } = await apiFetchJson('/api/payments/cashfree/verify', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ ...sp.scope, orderId: cfOrderId }) });
         if(vRes.ok && vData.ok){ PaymentGate.saveUnlock(sp.scope, vData.unlockToken, vData.receipt); sessionStorage.removeItem('pcts_cf_pending'); }
       }
       window.history.replaceState({}, document.title, window.location.pathname);
