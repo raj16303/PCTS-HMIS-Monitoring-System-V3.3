@@ -2058,7 +2058,7 @@ function downloadCloudflareZip(){ triggerZipDownload('/pcts_rstechworld_cloudfla
 function downloadGASZip(){ triggerZipDownload('/google_apps_script_hmis_project.zip', 'google_apps_script_hmis_project.zip'); }
 
 async function apiFetchJson(url, options = {}){
-  const headers = Object.assign({ Accept: 'application/json' }, options.headers || {});
+  const headers = Object.assign({ Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, options.headers || {});
   const res = await fetch(url, Object.assign({ credentials: 'same-origin' }, options, { headers }));
   const text = await res.text();
   let data = null;
@@ -2067,11 +2067,13 @@ async function apiFetchJson(url, options = {}){
   } catch {
     const trimmed = (text || '').trim();
     if(trimmed.startsWith('<')){
+      const titleMatch = trimmed.match(/<title[^>]*>([^<]+)<\/title>/i);
+      const htmlTitle = titleMatch ? ` (${titleMatch[1].trim()})` : '';
       const isStaticHost = res.status === 404 || res.status === 405;
       throw new Error(
         isStaticHost
-          ? `Server API unavailable at ${url} (HTTP ${res.status}). If hosted on Cloudflare Pages, deploy via Git or Wrangler CLI so /functions/api/* is active (do not upload dist/ alone).`
-          : `Session/proxy returned an HTML page instead of JSON (HTTP ${res.status}). Please reload the page or open the app URL directly in a new browser tab.`
+          ? `Server API unavailable at ${url} (HTTP ${res.status}${htmlTitle}). On Cloudflare Pages, deploy via Git or Wrangler CLI so /functions/api/* is active (do not upload dist/ alone).`
+          : `Session/proxy returned an HTML page instead of JSON (HTTP ${res.status}${htmlTitle}). Hard-refresh (Ctrl+Shift+R) or open the app URL in a new tab and sign in again.`
       );
     }
     throw new Error(`Invalid server response (HTTP ${res.status}).`);
